@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncStream - Спортивный стадион у тебя дома</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .rooms-section-title {
+            max-width: 1100px;
+            margin: 0 auto 20px;
+            padding: 0 20px;
+            font-size: 24px;
+            color: #e50914;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .active-rooms-container {
+            max-width: 1100px;
+            margin: 0 auto 30px;
+            padding: 0 20px;
+        }
+        
+        .active-room-card {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .active-room-card:hover {
+            border-color: #e50914;
+            transform: translateX(5px);
+        }
+        
+        .active-room-info h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: white;
+        }
+        
+        .active-room-info p {
+            color: #999;
+            font-size: 14px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .room-badge {
+            background: #e50914;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .room-badge.password {
+            background: #ff9800;
+        }
+        
+        .room-viewers {
+            color: #00ff88;
+        }
+        
+        .join-room-btn {
+            background: #e50914;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .join-room-btn:hover {
+            background: #b2070f;
+            transform: scale(1.05);
+        }
+        
+        .no-rooms {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            background: #1a1a1a;
+            border-radius: 12px;
+        }
+        
+        .refresh-rooms {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 15px;
+        }
+        
+        .refresh-rooms:hover {
+            background: #e50914;
+        }
+        
+        /* Новые стили для трех колонок */
+        .rooms-container-three {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            max-width: 1400px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        
+        .room-card-scroll {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .room-card-scroll .room-card-header {
+            margin-bottom: 20px;
+            position: sticky;
+            top: 0;
+            background: #1a1a1a;
+            padding-bottom: 10px;
+            z-index: 10;
+        }
+        
+        .room-card-scroll .active-room-card {
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+        
+        .room-card-scroll .active-room-card:last-child {
+            margin-bottom: 0;
+        }
+        
+        .room-card-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .room-card-scroll::-webkit-scrollbar-track {
+            background: #252525;
+            border-radius: 3px;
+        }
+        
+        .room-card-scroll::-webkit-scrollbar-thumb {
+            background: #e50914;
+            border-radius: 3px;
+        }
+        
+        @media (max-width: 1000px) {
+            .rooms-container-three {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .room-card-scroll {
+                max-height: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="main">
+            <div class="header">
+                <div class="logo">⚽ Sync<span>Stream</span></div>
+            </div>
+            
+            <div class="hero-section">
+                <h1>Спортивный стадион у тебя дома</h1>
+                <p>Смотрите футбол, хоккей, баскетбол, киберспорт и другие трансляции с друзьями в реальном времени</p>
+                
+                <button class="btn-matches-hero" onclick="window.location.href='/matches.html'">📅 Расписание матчей →</button>
+                
+                <div class="sports-tags">
+                    <span class="sport-tag" onclick="window.location.href='/matches.html?filter=football'">⚽ Футбол</span>
+                    <span class="sport-tag" onclick="window.location.href='/matches.html?filter=hockey'">🏒 Хоккей</span>
+                    <span class="sport-tag" onclick="window.location.href='/matches.html?filter=basketball'">🏀 Баскетбол</span>
+                    <span class="sport-tag" onclick="window.location.href='/matches.html?filter=tennis'">🎾 Теннис</span>
+                    <span class="sport-tag" onclick="window.location.href='/matches.html?filter=esports'">🎮 Киберспорт</span>
+                </div>
+                
+                <div class="platform-badges">
+                    <span class="platform-badge">YouTube</span>
+                    <span class="platform-badge">Twitch</span>
+                    <span class="platform-badge">MP4</span>
+                </div>
+            </div>
+
+            <!-- ТРИ КОЛОНКИ: Создать | Активные комнаты | Присоединиться -->
+            <div class="rooms-container-three">
+                <!-- Блок 1: Создать комнату -->
+                <div class="room-card">
+                    <div class="room-card-header">
+                        <span class="room-card-icon">⚽</span>
+                        <h2 class="room-card-title">Новая трансляция</h2>
+                    </div>
+                    <p class="room-card-subtitle">Создайте свою комнату для просмотра спорта</p>
+                    
+                    <form id="createRoomForm">
+                        <div class="form-group">
+                            <label>Ваше имя</label>
+                            <input type="text" id="userName" placeholder="Например: Болельщик" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Название комнаты</label>
+                            <input type="text" id="roomTitle" placeholder="Например: Футбол: Реал vs Барса">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Пароль (опционально)</label>
+                            <input type="password" id="roomPassword" placeholder="Оставьте пустым для открытой комнаты">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Ссылка на трансляцию</label>
+                            <input type="url" id="videoUrl" placeholder="YouTube, Twitch, MP4...">
+                            
+                            <div class="url-hints">
+                                <span class="url-hint" onclick="fillExample('youtube')">▶️ YouTube матч</span>
+                                <span class="url-hint" onclick="fillExample('twitch')">🎮 Twitch стрим</span>
+                                <span class="url-hint" onclick="fillExample('mp4')">🎬 MP4 видео</span>
+                                <span class="url-hint" onclick="fillExample('rutube')">📺 RuTube спорт</span>
+                                <span class="url-hint" onclick="fillExample('matchtv')">📡 Матч ТВ</span>
+                                <span class="url-hint" onclick="fillExample('vkvideo')">🎥 VK Видео</span>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">⚽ Смотреть вместе</button>
+                    </form>
+                </div>
+
+                <!-- Блок 2: Активные трансляции (скроллящийся список) -->
+                <div class="room-card-scroll">
+                    <div class="room-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <span class="room-card-icon">🟢</span>
+                            <h2 class="room-card-title" style="display: inline-block; margin-left: 10px;">Активные трансляции</h2>
+                        </div>
+                        <button class="refresh-rooms" onclick="loadActiveRooms()" style="margin-left: 0;">🔄 Обновить</button>
+                    </div>
+                    <div id="activeRoomsList">
+                        <div class="no-rooms" style="padding: 20px;">Загрузка комнат...</div>
+                    </div>
+                </div>
+
+                <!-- Блок 3: Присоединиться -->
+                <div class="room-card">
+                    <div class="room-card-header">
+                        <span class="room-card-icon">🎫</span>
+                        <h2 class="room-card-title">Присоединиться</h2>
+                    </div>
+                    <p class="room-card-subtitle">Войдите в существующую комнату</p>
+                    
+                    <form id="joinRoomForm">
+                        <div class="form-group">
+                            <label>Ваше имя</label>
+                            <input type="text" id="joinUserName" placeholder="Введите ваше имя" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Код комнаты</label>
+                            <input type="text" id="roomId" placeholder="Например: ABC123" required style="text-transform: uppercase;">
+                        </div>
+                        
+                        <div class="form-group" id="joinPasswordGroup" style="display: none;">
+                            <label>Пароль комнаты</label>
+                            <input type="password" id="joinPassword" placeholder="Введите пароль">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-secondary">🎫 Войти</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="server-status-container">
+                <div id="serverStatus" class="server-status"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        // Загрузка активных комнат
+        async function loadActiveRooms() {
+            const container = document.getElementById('activeRoomsList');
+            
+            try {
+                const response = await fetch('/api/rooms/list');
+                const data = await response.json();
+                
+                if (!data.rooms || data.rooms.length === 0) {
+                    container.innerHTML = '<div class="no-rooms">😕 Нет активных трансляций. Создайте первую!</div>';
+                    return;
+                }
+                
+                container.innerHTML = data.rooms.map(room => `
+                    <div class="active-room-card" onclick="joinRoom('${room.id}')">
+                        <div class="active-room-info">
+                            <h3>${escapeHtml(room.title)}</h3>
+                            <p>
+                                <span>🔑 Код: <strong>${room.id}</strong></span>
+                                <span class="room-viewers">👥 ${room.viewers} зрителей</span>
+                                <span class="room-badge ${room.hasPassword ? 'password' : ''}">
+                                    ${room.hasPassword ? '🔒 С паролем' : '🔓 Открытая'}
+                                </span>
+                                <span>📺 ${room.videoType === 'youtube' ? 'YouTube' : room.videoType === 'twitch' ? 'Twitch' : 'Видео'}</span>
+                            </p>
+                        </div>
+                        <button class="join-room-btn" onclick="event.stopPropagation(); joinRoom('${room.id}')">Войти →</button>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки комнат:', error);
+                container.innerHTML = '<div class="no-rooms">❌ Ошибка загрузки списка комнат</div>';
+            }
+        }
+        
+        function joinRoom(roomId) {
+            const userName = prompt('Введите ваше имя для входа в комнату:');
+            if (userName && userName.trim()) {
+                localStorage.setItem('userName', userName.trim());
+                window.location.href = `/room.html?roomId=${roomId}`;
+            }
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Загружаем комнаты при загрузке страницы и каждые 10 секунд
+        document.addEventListener('DOMContentLoaded', () => {
+            loadActiveRooms();
+            setInterval(loadActiveRooms, 10000);
+        });
+    </script>
+</body>
+</html>

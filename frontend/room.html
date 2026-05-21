@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncStream - Спортивная трансляция</title>
+    
+    <!-- Внешние библиотеки -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    
+    <!-- Стили -->
+    <link rel="stylesheet" href="/css/room.css">
+    
+    <style>
+        /* Дополнительные стили для маркеров и улучшений */
+        .timeline-marker {
+            position: absolute;
+            width: 4px;
+            height: 20px;
+            top: -8px;
+            border-radius: 2px;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.2s;
+        }
+        
+        .timeline-marker:hover {
+            transform: scaleY(2);
+        }
+        
+        .markers-panel {
+            position: absolute;
+            bottom: 80px;
+            right: 20px;
+            background: rgba(0,0,0,0.95);
+            border-radius: 12px;
+            padding: 15px;
+            min-width: 280px;
+            max-width: 350px;
+            z-index: 200;
+            border: 1px solid #e50914;
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .marker-btn {
+            background: #252525;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .marker-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .marker-btn.goal { background: #ff4444; color: white; }
+        .marker-btn.dangerous { background: #ffaa00; color: #333; }
+        .marker-btn.foul { background: #ff6600; color: white; }
+        .marker-btn.card { background: #ff00ff; color: white; }
+        .marker-btn.substitution { background: #44ff44; color: #333; }
+        
+        .marker-item {
+            padding: 8px;
+            border-bottom: 1px solid #333;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .marker-item:hover {
+            background: #2a2a2a;
+            transform: translateX(5px);
+        }
+        
+        .leader-badge {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 8px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .sync-stats {
+            font-size: 10px;
+            color: #00ff88;
+            margin-left: 10px;
+        }
+    </style>
+    
+    <script>
+        // Глобальная функция для загрузки локального видео файла
+        window.loadLocalVideoFile = function(input) {
+            console.log('loadLocalVideoFile вызвана', input);
+            
+            if (!input || !input.files || input.files.length === 0) {
+                console.log('Файл не выбран');
+                return;
+            }
+            
+            const file = input.files[0];
+            console.log('Выбран файл:', file.name, file.type, file.size);
+            
+            if (!file.type.startsWith('video/')) {
+                alert('Пожалуйста, выберите видео файл (MP4, WebM, OGG)');
+                input.value = '';
+                return;
+            }
+            
+            // Конвертируем файл в blob URL (временная ссылка)
+            const blobUrl = URL.createObjectURL(file);
+            const fileName = file.name;
+            const fileSize = file.size;
+            const fileType = file.type;
+            
+            console.log(`Файл сконвертирован в blob URL: ${blobUrl}`);
+            
+            // Сохраняем информацию о файле
+            window.currentLocalFile = {
+                name: fileName,
+                size: fileSize,
+                type: fileType,
+                blobUrl: blobUrl,
+                lastModified: file.lastModified
+            };
+            
+            // Устанавливаем URL в поле ввода
+            const videoUrlInput = document.getElementById('videoUrlInput');
+            if (videoUrlInput) {
+                videoUrlInput.value = blobUrl;
+            }
+            
+            // Очищаем input
+            input.value = '';
+            
+            // Загружаем видео в плеер
+            const loadFileVideo = function() {
+                if (typeof window.loadVideo === 'function') {
+                    console.log('Загружаем видео через loadVideo');
+                    window.currentVideoUrl = blobUrl;
+                    window.loadVideo();
+                    
+                    // Отправляем другим пользователям информацию о файле
+                    const s = window.getSocket ? window.getSocket() : null;
+                    if (s && s.connected && window.roomId && window.userId) {
+                        // Отправляем событие о смене видео с информацией о файле
+                        s.emit('video-change', { 
+                            roomId: window.roomId, 
+                            url: blobUrl,
+                            type: 'direct',
+                            userId: window.userId,
+                            fileInfo: {
+                                name: fileName,
+                                size: fileSize,
+                                type: fileType,
+                                isLocalFile: true
+                            }
+                        });
+                        
+                        if (typeof window.addSystemMessage === 'function') {
+                            window.addSystemMessage(`📁 ${window.userName} загрузил видео: ${fileName} (${(fileSize / 1024 / 1024).toFixed(2)} MB)`);
+                        }
+                    }
+                } else {
+                    console.log('loadVideo еще не загружена, ждем...');
+                    setTimeout(loadFileVideo, 200);
+                }
+            };
+            
+            setTimeout(loadFileVideo, 500);
+        };
+        
+        // Функция для выбора файла
+        window.selectLocalVideoFile = function() {
+            document.getElementById('mp4FileInput').click();
+        };
+        
+        // Функция для очистки blob URL (освобождение памяти)
+        window.revokeVideoBlobUrl = function() {
+            if (window.currentLocalFile && window.currentLocalFile.blobUrl) {
+                URL.revokeObjectURL(window.currentLocalFile.blobUrl);
+                console.log('Blob URL освобожден');
+                window.currentLocalFile = null;
+            }
+        };
+        
+        // Показать статистику синхронизации
+        window.showSyncStats = function() {
+            if (typeof window.getSyncStats === 'function') {
+                const stats = window.getSyncStats();
+                alert(`
+📊 Статистика синхронизации:
+━━━━━━━━━━━━━━━━━━━━━━━
+🔧 Коррекций видео: ${stats.corrections}
+📍 Локальных коррекций: ${stats.localCorrections}
+🎯 Текущий порог: ${(stats.currentThreshold * 1000).toFixed(0)}ms
+👑 Лидер: ${stats.isLeader ? 'Вы' : stats.leaderId}
+📡 Задержка до лидера: ${stats.pingHistory.length ? (stats.pingHistory[stats.pingHistory.length-1] * 1000).toFixed(0) + 'ms' : 'N/A'}
+━━━━━━━━━━━━━━━━━━━━━━━
+Последние синхронизации:
+${stats.recentSyncs.map(s => `  • ${new Date(s.time).toLocaleTimeString()}: ${s.from.toFixed(1)}s → ${s.to.toFixed(1)}s (${(s.diff * 1000).toFixed(0)}ms)`).join('\n') || '  Нет данных'}
+                `);
+            } else {
+                alert('Статистика временно недоступна');
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="app">
+        <div class="main">
+            <div class="header">
+                <div style="display: flex; align-items: center; gap: 20px;">
+                    <div class="logo" onclick="window.location.href='/'">⚽ Sync<span>Stream</span></div>
+                    <div class="room-info">
+                        <div class="room-code" onclick="copyRoomCode()">
+                            📋 Код: <span id="roomIdDisplay">...</span>
+                        </div>
+                        <div class="viewers">
+                            👥 <span id="userCount">0</span>
+                            <span class="connection-status" id="connectionStatus"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="media-btn" id="micBtnHeader" onclick="toggleMicInRoom()" title="Микрофон">🎤</button>
+                    <button class="media-btn" id="cameraBtnHeader" onclick="toggleCameraInRoom()" title="Камера">📹</button>
+                    <button class="btn" onclick="inviteFriends()">🔗 Пригласить</button>
+                    <button class="btn" onclick="showSyncStats()" title="Статистика синхронизации">📊</button>
+                    <button class="btn btn-danger" onclick="leaveRoom()">🚪 Выйти</button>
+                </div>
+            </div>
+            
+            <div class="player-wrapper">
+                <div id="player"></div>
+                
+                <div class="video-type-badge" id="videoTypeBadge">
+                    📺 Загрузка...
+                </div>
+                
+                <div class="participants-videos" id="participantsVideos"></div>
+                
+                <div class="camera-container" id="cameraContainer">
+                    <video id="localVideo" autoplay playsinline muted></video>
+                    <div class="camera-label">📹 Я</div>
+                </div>
+                
+                <div class="video-controls" id="videoControls" style="display: none;">
+                    <button class="control-btn" id="playPauseBtn" onclick="togglePlay()">▶️</button>
+                    <div class="progress-bar" id="progressBar" onclick="seekTo(event)" style="position: relative;">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="time-display" id="timeDisplay">00:00 / 00:00</div>
+                    <button class="control-btn" onclick="showMarkersPanel()" title="Маркеры моментов">📍</button>
+                    <button class="control-btn" onclick="toggleFullscreen()">⛶</button>
+                </div>
+            </div>
+            
+            <div class="video-url-panel">
+                <div class="url-input-group">
+                    <input type="text" id="videoUrlInput" placeholder="Вставьте ссылку на трансляцию (YouTube, Twitch, MP4...)">
+                    <button class="btn-load" onclick="loadVideo()">📺 Загрузить</button>
+                </div>
+                
+                <div class="quick-video-widget">
+                    <button class="quick-video-btn" onclick="setExampleAndLoad('youtube')">▶️ YouTube</button>
+                    <button class="quick-video-btn" onclick="setExampleAndLoad('twitch')">🎮 Twitch</button>
+                    <button class="quick-video-btn file-input-btn" onclick="window.selectLocalVideoFile()">🎬 Выбрать MP4 файл</button>
+                    <input type="file" id="mp4FileInput" accept="video/mp4,video/webm,video/ogg" style="display: none;" onchange="window.loadLocalVideoFile(this)">
+                </div>
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('chat')">💬 Чат</button>
+                <button class="tab" onclick="switchTab('users')">👥 Участники</button>
+            </div>
+            
+            <div class="tab-content" id="tabContent"></div>
+            
+            <div class="master-volume">
+                <span class="master-volume-icon">🔊</span>
+                <input type="range" class="master-volume-slider" id="masterVolume" min="0" max="100" value="100" oninput="setMasterVolume(this.value)">
+                <span class="master-volume-value" id="masterVolumeValue">100%</span>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn-debug" onclick="toggleDebug()">🐛 Отладка</button>
+    
+    <div class="debug-panel" id="debugPanel">
+        <div class="debug-header">
+            <span>🐛 Панель отладки</span>
+            <span class="debug-close" onclick="toggleDebug()">✕</span>
+        </div>
+        <div id="debugLog"></div>
+    </div>
+
+    <script src="/js/socket.js"></script>
+    <script src="/js/room/room-core.js"></script>
+    <script src="/js/room/room-webrtc.js"></script>
+    <script src="/js/room/room-player.js"></script>
+    <script src="/js/room/room-ui.js"></script>
+    <script src="/js/room/room-events.js"></script>
+    <script src="/js/room/room-main.js"></script>
+</body>
+</html>
